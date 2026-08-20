@@ -1,0 +1,25 @@
+{
+  "thread_id": "cliente_102_demo_final",
+  "timestamp": "2026-08-20T19:52:33.967527",
+  "interacciones": [
+    {
+      "turno": 1,
+      "usuario": "¿Cuántos pedidos tuvo el cliente 102 y cuál fue el total?",
+      "agente": "He consultado los pedidos del cliente y luego calculé el descuento correspondiente.\n\n📦 Pedidos para el cliente 102:\n\n📊 Total de pedidos: 3\n💰 Total gastado: $7,650\n\n📋 Detalles:\n  • Laptop x 2 = $7,000 (2024-08-10)\n  • Teclado x 1 = $200 (2024-08-11)\n  • Monitor x 1 = $450 (2024-08-12)\n\n💳 Cálculo de descuento:\n  • Total base: $7,650\n  • Tipo cliente: VIP\n  • Descuento base: 10%\n  • Descuento adicional: 0%\n  • Total descuento: 10%\n  • Total final: $6,885",
+      "pasos": 24
+    },
+    {
+      "turno": 2,
+      "usuario": "¿Y cuál fue el último pedido que hizo?",
+      "agente": "He consultado los pedidos del cliente y luego calculé el descuento correspondiente.\n\n📦 Pedidos para el cliente 102:\n\n📊 Total de pedidos: 3\n💰 Total gastado: $7,650\n\n📋 Detalles:\n  • Laptop x 2 = $7,000 (2024-08-10)\n  • Teclado x 1 = $200 (2024-08-11)\n  • Monitor x 1 = $450 (2024-08-12)\n\n💳 Cálculo de descuento:\n  • Total base: $7,650\n  • Tipo cliente: VIP\n  • Descuento base: 10%\n  • Descuento adicional: 0%\n  • Total descuento: 10%\n  • Total final: $6,885",
+      "pasos": 26
+    },
+    {
+      "turno": 3,
+      "usuario": "Si el cliente 102 es VIP, ¿qué descuento tendría sobre su total?",
+      "agente": "He consultado los pedidos del cliente y luego calculé el descuento correspondiente.\n\n📦 Pedidos para el cliente 102:\n\n📊 Total de pedidos: 3\n💰 Total gastado: $7,650\n\n📋 Detalles:\n  • Laptop x 2 = $7,000 (2024-08-10)\n  • Teclado x 1 = $200 (2024-08-11)\n  • Monitor x 1 = $450 (2024-08-12)\n\n💳 Cálculo de descuento:\n  • Total base: $7,650\n  • Tipo cliente: VIP\n  • Descuento base: 10%\n  • Descuento adicional: 0%\n  • Total descuento: 10%\n  • Total final: $6,885",
+      "pasos": 28
+    }
+  ],
+  "total_interacciones": 3
+}

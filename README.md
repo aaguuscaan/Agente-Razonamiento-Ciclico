@@ -4,21 +4,23 @@
 
 Este proyecto implementa un **agente autónomo de razonamiento cíclico** utilizando **LangGraph**, capaz de seguir un ciclo **ReAct (Reasoning + Acting)** para interpretar las consultas del usuario, decidir qué herramientas necesita utilizar y ejecutar acciones para obtener una respuesta.
 
-El agente cuenta con **memoria persistente mediante `MemorySaver`**, lo que le permite mantener el contexto de una conversación entre distintas interacciones utilizando un identificador de hilo (`thread_id`).
+El agente cuenta con **persistencia real mediante SQLite**, utilizando `AsyncSqliteSaver`, lo que permite conservar el estado de una conversación entre distintas interacciones mediante un identificador de hilo (`thread_id`).
 
-El proyecto está pensado como una implementación práctica de un agente que combina:
+El proyecto combina:
 
 * 🧠 Razonamiento y toma de decisiones.
 * 🔧 Uso autónomo de herramientas.
 * 🔄 Ciclo ReAct.
-* 💾 Memoria persistente.
+* 💾 Persistencia real mediante SQLite.
 * 🧪 Modo de prueba sin API mediante `MockLLM`.
-* 📊 Registro de trazas de ejecución.
+* 📊 Registro de trazas de ejecución en JSON.
 * 🐍 Python 3.12+.
+* 🔐 Configuración mediante variables de entorno.
+* 📦 Herramientas tipadas mediante Pydantic.
 
 ---
 
-## 🏗️ Arquitectura
+# 🏗️ Arquitectura
 
 El flujo principal del agente puede representarse de la siguiente manera:
 
@@ -38,13 +40,27 @@ flowchart TD
 
     B --> E
 
-    B -.-> H[💾 MemorySaver]
+    B -.-> H[💾 AsyncSqliteSaver]
     H -.-> B
 
     E --> I[📊 Traza JSON]
 ```
 
-### 🔄 Flujo ReAct
+El agente está construido utilizando un `StateGraph` de LangGraph y un estado basado directamente en `MessagesState`.
+
+El flujo permite que el modelo:
+
+1. Reciba una consulta.
+2. Determine si necesita utilizar una herramienta.
+3. Ejecute la herramienta correspondiente.
+4. Reciba el resultado.
+5. Vuelva a razonar sobre la información obtenida.
+6. Ejecute otra herramienta si es necesario.
+7. Genere una respuesta final.
+
+---
+
+# 🔄 Ciclo ReAct
 
 El agente sigue un ciclo compuesto por:
 
@@ -57,16 +73,18 @@ El agente sigue un ciclo compuesto por:
 
 Este proceso permite que el agente tome decisiones de manera autónoma, sin depender de estructuras `if/else` escritas manualmente para determinar qué herramienta utilizar.
 
+En consultas que requieren múltiples pasos, el agente puede volver al nodo del modelo después de ejecutar una herramienta y continuar el ciclo hasta obtener la información necesaria.
+
 ---
 
-## 📁 Estructura del proyecto
+# 📁 Estructura del proyecto
 
 ```text
 pre-entrega-5/
 │
 ├── 🤖 agent.py
-│   └── Definición del StateGraph, nodos, aristas,
-│       persistencia y función create_agent()
+│   └── Definición del StateGraph, MessagesState,
+│       nodos, aristas, persistencia y create_agent()
 │
 ├── 🔧 tools.py
 │   └── Herramientas disponibles para el agente
@@ -80,6 +98,10 @@ pre-entrega-5/
 │   └── Simulador de LLM para ejecutar el proyecto
 │       sin necesidad de una API key
 │
+├── 🧪 test_persistencia.py
+│   └── Prueba independiente para verificar que
+│       el estado se recupera correctamente desde SQLite
+│
 ├── 📦 requirements.txt
 │   └── Dependencias necesarias
 │
@@ -89,9 +111,15 @@ pre-entrega-5/
 ├── 🚫 .gitignore
 │   └── Archivos y carpetas que no deben subirse a Git
 │
+├── 💾 data/
+│   └── Base de datos SQLite local utilizada para
+│       almacenar los checkpoints del agente
+│
 └── 📊 traces/
     └── Archivos JSON con las trazas de ejecución
 ```
+
+> ⚠️ La base de datos SQLite generada localmente no debe subirse al repositorio. El archivo `.db` está excluido mediante `.gitignore`.
 
 ---
 
@@ -118,9 +146,11 @@ o:
 python3 --version
 ```
 
+El proyecto fue desarrollado y probado utilizando **Python 3.12**.
+
 ---
 
-## 2. Clonar el repositorio
+# 2. Clonar el repositorio
 
 Si el proyecto está alojado en GitHub:
 
@@ -133,51 +163,59 @@ cd pre-entrega-5
 
 ---
 
-## 3. Crear un entorno virtual
+# 3. Crear un entorno virtual
 
 Se recomienda utilizar un entorno virtual para mantener aisladas las dependencias del proyecto.
 
-### Windows
+## Windows
+
+```powershell
+python -m venv venv
+```
+
+Activación:
+
+```powershell
+.\venv\Scripts\Activate.ps1
+```
+
+Si PowerShell muestra el entorno activado, debería aparecer:
+
+```text
+(venv)
+```
+
+al comienzo de la línea de comandos.
+
+## Linux / macOS
 
 ```bash
-python -m venv .venv
+python3 -m venv venv
 ```
 
 Activación:
 
 ```bash
-.venv\Scripts\activate
+source venv/bin/activate
 ```
-
-### Linux / macOS
-
-```bash
-python3 -m venv .venv
-```
-
-Activación:
-
-```bash
-source .venv/bin/activate
-```
-
-Una vez activado, deberías ver `(.venv)` al comienzo de la línea de comandos.
 
 ---
 
-## 4. Instalar las dependencias
+# 4. Instalar las dependencias
 
 Con el entorno virtual activado:
 
 ```bash
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
 ```
 
 Las principales tecnologías utilizadas son:
 
-* **LangChain** → integración con modelos y herramientas.
 * **LangGraph** → construcción del flujo del agente.
-* **OpenAI** → utilización opcional de un modelo real.
+* **LangChain** → integración con modelos y herramientas.
+* **LangChain OpenAI** → integración opcional con OpenAI.
+* **LangGraph Checkpoint SQLite** → persistencia mediante SQLite.
+* **aiosqlite** → acceso asíncrono a SQLite.
 * **Pydantic** → validación de los argumentos de las herramientas.
 * **python-dotenv** → carga de variables de entorno.
 
@@ -187,17 +225,19 @@ Las principales tecnologías utilizadas son:
 
 El proyecto soporta dos modos de funcionamiento:
 
-### ☁️ Modo OpenAI
+## ☁️ Modo OpenAI
 
 Permite utilizar un modelo real mediante una API key.
 
 Primero copiá el archivo de ejemplo:
 
-```bash
+### Windows
+
+```powershell
 copy .env.example .env
 ```
 
-En Linux/macOS:
+### Linux/macOS
 
 ```bash
 cp .env.example .env
@@ -211,11 +251,26 @@ Por ejemplo:
 OPENAI_API_KEY=tu_api_key
 ```
 
-### 🧪 Modo MockLLM
+El archivo `.env` es utilizado únicamente de forma local.
 
-Si no existe una API key válida, el proyecto puede utilizar automáticamente `MockLLM`.
+---
 
-Esto permite ejecutar y probar la lógica del agente sin depender de una API externa.
+# 🧪 Modo MockLLM
+
+Si no existe una API key válida o el proyecto está configurado para ejecutarse en modo simulación, se utiliza `MockLLM`.
+
+Esto permite ejecutar y probar la arquitectura del agente sin depender de una API externa.
+
+El `MockLLM` simula las respuestas del modelo y permite comprobar:
+
+* El funcionamiento del grafo.
+* La ejecución de herramientas.
+* El ciclo ReAct.
+* El manejo de resultados.
+* La persistencia.
+* La generación de trazas.
+
+Este modo es especialmente útil durante el desarrollo y para reproducir la demostración sin generar costos de API.
 
 ---
 
@@ -237,7 +292,7 @@ y no:
 .env
 ```
 
-El archivo `.gitignore` debe encargarse de evitar que `.env` sea agregado accidentalmente al repositorio.
+El archivo `.gitignore` se encarga de evitar que `.env` sea agregado accidentalmente al repositorio.
 
 ---
 
@@ -249,7 +304,7 @@ Una vez instaladas las dependencias y activado el entorno virtual, ejecutá:
 python main.py
 ```
 
-El programa realizará las tres interacciones de prueba y generará una traza de ejecución dentro de:
+El programa realizará tres interacciones de prueba y generará una traza de ejecución dentro de:
 
 ```text
 traces/
@@ -262,58 +317,276 @@ traces/
 └── trace_YYYYMMDD_HHMMSS.json
 ```
 
+Durante la ejecución también se genera o actualiza la base de datos:
+
+```text
+data/checkpoints.db
+```
+
+Esta base de datos contiene los checkpoints utilizados para conservar el estado del agente.
+
 ---
 
 # 💬 Ejemplo de ejecución
 
-El programa realiza tres interacciones consecutivas utilizando la memoria del agente.
+El programa realiza tres interacciones consecutivas utilizando el mismo `thread_id`.
+
+## Interacción 1
 
 ```text
-==================================================
-INTERACCIÓN 1: Consultar pedidos del cliente 102
-==================================================
-Usuario: ¿Cuántos pedidos tuvo el cliente 102 y cuál fue el total?
-
-Agente: 📦 Pedidos para el cliente 102:
-📊 Total de pedidos: 3
-💰 Total gastado: $4,150
-📋 Detalles:
-• Laptop x 2 = $7,000 (2024-08-10)
-• Teclado x 1 = $200 (2024-08-11)
-• Monitor x 1 = $450 (2024-08-12)
-
-
-==================================================
-INTERACCIÓN 2: Preguntar sobre el último pedido
-==================================================
-Usuario: ¿Y cuál fue el último pedido que hizo?
-
-Agente: El último pedido fue un Monitor por $450 el 2024-08-12.
-
-
-==================================================
-INTERACCIÓN 3: Calcular descuento
-==================================================
-Usuario: Si el cliente 102 es VIP, ¿qué descuento tendría sobre su total?
-
-Agente: 💳 Cálculo de descuento:
-• Total base: $4,150
-• Tipo cliente: VIP
-• Descuento: 10%
-• Total final: $3,735
+Usuario:
+¿Cuántos pedidos tuvo el cliente 102 y cuál fue el total?
 ```
 
-### 🧠 ¿Dónde aparece la memoria?
+El agente consulta la herramienta `buscar_pedidos`.
 
-La segunda interacción:
+Resultado:
 
 ```text
+📦 Pedidos para el cliente 102:
+
+📊 Total de pedidos: 3
+💰 Total gastado: $7,650
+
+📋 Detalles:
+  • Laptop x 2 = $7,000 (2024-08-10)
+  • Teclado x 1 = $200 (2024-08-11)
+  • Monitor x 1 = $450 (2024-08-12)
+```
+
+---
+
+## Interacción 2
+
+```text
+Usuario:
 ¿Y cuál fue el último pedido que hizo?
 ```
 
-depende del contexto obtenido durante la primera interacción.
+La consulta utiliza el contexto almacenado en el mismo `thread_id`.
 
-El agente puede utilizar la información previamente almacenada en el mismo `thread_id`, demostrando el funcionamiento de la memoria persistente.
+El agente puede acceder a la información previa del cliente y responder utilizando el historial de pedidos.
+
+En la ejecución de demostración, la herramienta recupera:
+
+```text
+📦 Pedidos para el cliente 102:
+
+📊 Total de pedidos: 3
+💰 Total gastado: $7,650
+
+📋 Detalles:
+  • Laptop x 2 = $7,000 (2024-08-10)
+  • Teclado x 1 = $200 (2024-08-11)
+  • Monitor x 1 = $450 (2024-08-12)
+```
+
+El último pedido corresponde al:
+
+```text
+Monitor
+Fecha: 2024-08-12
+Total: $450
+```
+
+---
+
+## Interacción 3
+
+```text
+Usuario:
+Si el cliente 102 es VIP, ¿qué descuento tendría sobre su total?
+```
+
+En esta consulta se demuestra el razonamiento multi-paso.
+
+El agente:
+
+1. Recupera el total de los pedidos.
+2. Utiliza ese total como entrada de la herramienta `calcular_descuento`.
+3. Ejecuta el cálculo correspondiente.
+4. Procesa el resultado.
+5. Genera la respuesta final.
+
+Resultado:
+
+```text
+💳 Cálculo de descuento:
+  • Total base: $7,650
+  • Tipo cliente: VIP
+  • Descuento base: 10%
+  • Descuento adicional: 0%
+  • Total descuento: 10%
+  • Total final: $6,885
+```
+
+---
+
+# 🧠 ¿Dónde aparece la memoria?
+
+Las tres interacciones utilizan el mismo:
+
+```text
+thread_id = "cliente_102_demo_prueba_01"
+```
+
+Esto permite que LangGraph identifique que las interacciones pertenecen a la misma sesión.
+
+Conceptualmente:
+
+```text
+Interacción 1
+      ↓
+Checkpoint SQLite
+      ↓
+Interacción 2
+      ↓
+Checkpoint SQLite
+      ↓
+Interacción 3
+      ↓
+Checkpoint SQLite
+```
+
+La persistencia permite recuperar el estado incluso después de finalizar una ejecución y volver a crear el agente posteriormente, siempre que se utilice el mismo `thread_id` y la misma base de datos.
+
+---
+
+# 💾 Persistencia con SQLite
+
+La consigna solicita persistencia real mediante SQLite.
+
+Por este motivo, el proyecto utiliza:
+
+```python
+AsyncSqliteSaver
+```
+
+en lugar de:
+
+```python
+MemorySaver
+```
+
+La base de datos se encuentra en:
+
+```text
+data/checkpoints.db
+```
+
+El agente inicializa el checkpointer y lo utiliza al compilar el `StateGraph`.
+
+La persistencia permite conservar los mensajes y el estado asociado al `thread_id`.
+
+---
+
+# 🧪 Prueba de persistencia
+
+El proyecto incluye un archivo:
+
+```text
+test_persistencia.py
+```
+
+que permite verificar que el estado realmente fue almacenado en SQLite.
+
+Ejecutar:
+
+```bash
+python test_persistencia.py
+```
+
+Una ejecución exitosa muestra información similar a:
+
+```text
+============================================================
+🧪 PRUEBA DE PERSISTENCIA SQLITE
+============================================================
+
+🧵 Thread ID: cliente_102_demo_final
+
+💾 Mensajes recuperados desde SQLite: 10
+
+============================================================
+✅ ¡PERSISTENCIA CONFIRMADA!
+============================================================
+
+El estado anterior fue recuperado desde data/checkpoints.db.
+```
+
+Esto demuestra que el agente no solamente mantiene el estado en memoria durante una ejecución, sino que puede recuperarlo desde la base de datos SQLite.
+
+---
+
+# 🏗️ Estado del agente
+
+El estado del agente utiliza:
+
+```python
+MessagesState
+```
+
+de LangGraph.
+
+Esto permite trabajar directamente con la colección de mensajes del flujo.
+
+La utilización de `MessagesState` cumple con el requisito de la consigna de utilizar el estado estándar de LangGraph para mantener la conversación.
+
+Conceptualmente:
+
+```text
+MessagesState
+│
+├── HumanMessage
+├── AIMessage
+├── ToolMessage
+├── AIMessage
+└── ...
+```
+
+Los mensajes se acumulan durante el ciclo del agente y forman parte del estado persistido mediante SQLite.
+
+---
+
+# 🔄 StateGraph y ciclo ReAct
+
+El agente está construido utilizando componentes de LangGraph, entre ellos:
+
+* `StateGraph`
+* `MessagesState`
+* `ToolNode`
+* `tools_condition`
+* `AsyncSqliteSaver`
+
+El flujo conecta el nodo del agente con el nodo de herramientas mediante una arista condicional.
+
+Conceptualmente:
+
+```text
+Usuario
+   ↓
+┌───────────────┐
+│     Agente    │
+└───────┬───────┘
+        ↓
+ ¿Necesita tool?
+     ↙     ↘
+   Sí       No
+   ↓         ↓
+ToolNode   Respuesta
+   ↓
+Resultado
+   ↓
+ Agente
+   ↓
+Respuesta final
+```
+
+Cuando el modelo solicita una herramienta, `tools_condition` dirige el flujo hacia `ToolNode`.
+
+Después de ejecutar la herramienta, el resultado vuelve al nodo del agente.
+
+Esto permite realizar múltiples pasos antes de producir la respuesta final.
 
 ---
 
@@ -321,18 +594,22 @@ El agente puede utilizar la información previamente almacenada en el mismo `thr
 
 El agente dispone de dos herramientas principales.
 
-## 📦 `buscar_pedidos(cliente_id, limit)`
+---
+
+# 📦 `buscar_pedidos(cliente_id, limit)`
 
 Permite consultar los pedidos asociados a un cliente dentro de una base de datos simulada.
 
-### Parámetros
+La herramienta utiliza un schema de Pydantic para validar sus argumentos.
 
-| Parámetro    | Tipo  | Descripción                           |
-| ------------ | ----- | ------------------------------------- |
-| `cliente_id` | `int` | Identificador del cliente             |
-| `limit`      | `int` | Cantidad máxima de pedidos a devolver |
+## Parámetros
 
-### Información obtenida
+| Parámetro | Tipo | Descripción |
+|---|---|---|
+| `cliente_id` | `int` | Identificador numérico del cliente |
+| `limit` | `int` | Cantidad máxima de pedidos a devolver |
+
+## Información obtenida
 
 La herramienta devuelve información como:
 
@@ -343,7 +620,7 @@ La herramienta devuelve información como:
 * Precios.
 * Fechas.
 
-Ejemplo conceptual:
+Ejemplo:
 
 ```python
 buscar_pedidos(
@@ -352,26 +629,53 @@ buscar_pedidos(
 )
 ```
 
+Para el cliente `102`, los datos simulados son:
+
+```text
+Laptop
+Cantidad: 2
+Precio unitario: $3,500
+Fecha: 2024-08-10
+
+Teclado
+Cantidad: 1
+Precio: $200
+Fecha: 2024-08-11
+
+Monitor
+Cantidad: 1
+Precio: $450
+Fecha: 2024-08-12
+```
+
+El total calculado es:
+
+```text
+$7,650
+```
+
 ---
 
-## 💳 `calcular_descuento(total, tipo_cliente)`
+# 💳 `calcular_descuento(total, tipo_cliente)`
 
 Calcula el descuento correspondiente según el total de compra y el tipo de cliente.
 
-### Parámetros
+La herramienta también utiliza un schema de Pydantic.
 
-| Parámetro      | Tipo    | Descripción        |
-| -------------- | ------- | ------------------ |
-| `total`        | `float` | Total de la compra |
-| `tipo_cliente` | `str`   | Tipo de cliente    |
+## Parámetros
 
-### Tipos de cliente
+| Parámetro | Tipo | Descripción |
+|---|---|---|
+| `total` | `float` | Total de la compra |
+| `tipo_cliente` | `str` | Tipo de cliente |
 
-| Tipo    | Descuento |
-| ------- | --------: |
-| Regular |        0% |
-| VIP     |       10% |
-| Premium |       15% |
+## Tipos de cliente
+
+| Tipo | Descuento |
+|---|---:|
+| Regular | 0% |
+| VIP | 10% |
+| Premium | 15% |
 
 Además, se aplica un **5% adicional** cuando el total supera los **$10.000**.
 
@@ -382,98 +686,91 @@ Cliente VIP
 Total: $15.000
 
 Descuento VIP: 10%
-Descuento adicional por superar $10.000: 5%
+Descuento adicional: 5%
+Descuento total: 15%
 ```
 
-La herramienta se encarga de realizar el cálculo correspondiente.
+La herramienta realiza automáticamente el cálculo del monto descontado y del total final.
 
 ---
 
 # 🧠 Agente autónomo
 
-Una de las características principales del proyecto es que la selección de herramientas **no está controlada mediante `if/else` manuales**.
+Una de las características principales del proyecto es que la selección de herramientas no está controlada mediante `if/else` manuales dentro del grafo.
 
-En lugar de programar algo como:
+El modelo puede decidir qué herramienta necesita utilizar a partir de la consulta y de las descripciones de las herramientas.
+
+Por ejemplo, conceptualmente, no se utiliza:
 
 ```python
 if "pedido" in pregunta:
     buscar_pedidos()
 ```
 
-el agente utiliza el modelo y el flujo de **LangGraph** para decidir cuándo necesita una herramienta.
+En cambio, el modelo puede producir una llamada a una herramienta:
+
+```text
+buscar_pedidos(
+    cliente_id=102
+)
+```
+
+LangGraph recibe esa llamada y la ejecuta mediante `ToolNode`.
 
 Esto permite una arquitectura más flexible y cercana al funcionamiento de un agente autónomo.
 
 ---
 
-# 🔄 StateGraph y ciclo ReAct
+# 🔄 Razonamiento multi-paso
 
-El agente está construido utilizando componentes de **LangGraph**, entre ellos:
+La tercera interacción demuestra un caso de razonamiento multi-paso:
 
-* `StateGraph`
-* `MessagesState`
-* `ToolNode`
-* `MemorySaver`
+```text
+Si el cliente 102 es VIP,
+¿qué descuento tendría sobre su total?
+```
 
-El flujo conecta el nodo del agente con el nodo de herramientas.
+Para responder correctamente, el agente necesita primero conocer el total de compras.
 
-De esta manera, el agente puede:
+El flujo es:
 
 ```text
 Usuario
    ↓
 Agente
    ↓
-¿Necesita herramienta?
+buscar_pedidos
    ↓
-ToolNode
-   ↓
-Resultado
+Total = $7.650
    ↓
 Agente
    ↓
-Respuesta
+calcular_descuento
+   ↓
+Total final = $6.885
+   ↓
+Agente
+   ↓
+Respuesta final
 ```
 
-Si la respuesta requiere múltiples pasos, el ciclo puede repetirse antes de finalizar.
+De esta forma, una sola consulta del usuario puede provocar múltiples llamadas a herramientas antes de generar la respuesta final.
+
+Esto cumple con el requisito de razonamiento multi-paso de la actividad.
 
 ---
 
-# 💾 Memoria persistente
+# ⏱️ Límite de recursión
 
-El proyecto utiliza:
+Para evitar ciclos infinitos durante la ejecución del grafo, las invocaciones utilizan un límite de recursión:
 
 ```python
-MemorySaver
+recursion_limit=10
 ```
 
-como mecanismo de persistencia del estado.
+Esto establece un techo de pasos que el agente puede ejecutar durante una interacción.
 
-Las conversaciones se identifican mediante un:
-
-```text
-thread_id
-```
-
-Esto permite que distintas interacciones pertenecientes al mismo hilo compartan contexto.
-
-Conceptualmente:
-
-```text
-thread_id = "cliente-102"
-
-Interacción 1
-      ↓
-MemorySaver
-      ↓
-Interacción 2
-      ↓
-MemorySaver
-      ↓
-Interacción 3
-```
-
-Gracias a esto, el agente puede mantener información relevante entre las diferentes consultas.
+El límite ayuda a evitar bucles infinitos y ejecuciones inesperadamente largas.
 
 ---
 
@@ -488,13 +785,13 @@ Cuando existe una configuración válida de OpenAI, el agente puede utilizar un 
 Ventajas:
 
 * Mayor capacidad de razonamiento.
-* Interpretación flexible de las consultas.
+* Interpretación flexible de consultas.
 * Selección autónoma de herramientas.
 * Experiencia más cercana a un agente real.
 
 ---
 
-## 🧪 MockLLM
+# 🧪 MockLLM
 
 Cuando no se dispone de una API key, el proyecto puede utilizar `MockLLM`.
 
@@ -505,10 +802,11 @@ Esto resulta especialmente útil para:
 * Desarrollo.
 * Pruebas.
 * Presentaciones.
-* Entornos sin conexión a una API.
+* Entornos sin API.
 * Verificación de la lógica del grafo.
+* Pruebas de persistencia.
 
-La detección del modo de funcionamiento se realiza automáticamente.
+El modo de simulación permite reproducir la demostración de manera local.
 
 ---
 
@@ -520,25 +818,43 @@ Cada ejecución puede generar un archivo JSON dentro de:
 traces/
 ```
 
-Estas trazas permiten conservar información sobre la ejecución del agente y facilitan el análisis del comportamiento del sistema.
-
 Ejemplo:
 
 ```text
 traces/
-└── trace_20260817_120500.json
+└── trace_20260820_193805.json
 ```
 
-Una traza puede contener información relacionada con:
+Las trazas permiten conservar información sobre las interacciones realizadas durante una ejecución.
 
-* Interacciones del usuario.
-* Respuestas del agente.
-* Uso de herramientas.
-* Estados del flujo.
-* Resultados obtenidos.
-* Información de ejecución.
+Una traza contiene información como:
 
-Esto permite analizar posteriormente cómo se desarrolló el ciclo del agente.
+* `thread_id`.
+* Timestamp.
+* Número de interacción.
+* Consulta del usuario.
+* Respuesta del agente.
+* Cantidad de pasos.
+
+Ejemplo conceptual:
+
+```json
+{
+  "thread_id": "cliente_102_demo_final",
+  "timestamp": "2026-08-20T19:38:05",
+  "interacciones": [
+    {
+      "turno": 1,
+      "usuario": "¿Cuántos pedidos tuvo el cliente 102 y cuál fue el total?",
+      "agente": "...",
+      "pasos": 4
+    }
+  ],
+  "total_interacciones": 3
+}
+```
+
+Las trazas sirven como evidencia de la ejecución del agente y forman parte de los artefactos solicitados para la entrega.
 
 ---
 
@@ -550,30 +866,34 @@ Las dependencias principales se encuentran en:
 requirements.txt
 ```
 
-El proyecto utiliza:
+Entre ellas se encuentran:
 
 ```text
-Python 3.12+
-LangChain
-LangGraph
-OpenAI
-Pydantic
+langgraph
+langgraph-checkpoint-sqlite
+langchain
+langchain-core
+langchain-openai
+langchain-community
+openai
 python-dotenv
+pydantic
+aiosqlite
 ```
 
 Para instalar todas las dependencias:
 
 ```bash
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
 ```
 
 ---
 
 # 🔒 Seguridad
 
-Se deben seguir algunas buenas prácticas para evitar exponer información sensible.
+Se deben seguir buenas prácticas para evitar exponer información sensible.
 
-### 🔑 API Keys
+## 🔑 API Keys
 
 Nunca incluyas API keys directamente en el código:
 
@@ -588,11 +908,11 @@ Utilizá variables de entorno:
 OPENAI_API_KEY=tu_api_key
 ```
 
-y cargalas mediante `python-dotenv`.
+---
 
-### 🚫 `.env`
+## 🚫 `.env`
 
-No subas:
+No subir:
 
 ```text
 .env
@@ -600,7 +920,7 @@ No subas:
 
 a GitHub.
 
-Sí podés subir:
+Sí debe incluirse:
 
 ```text
 .env.example
@@ -608,137 +928,409 @@ Sí podés subir:
 
 utilizando valores de ejemplo que no contengan credenciales reales.
 
-### 🧹 Trazas
+---
 
-Antes de publicar el repositorio, verificá que los archivos de `traces/` no contengan:
+# 💾 Base de datos SQLite
+
+La base de datos generada durante la ejecución se encuentra en:
+
+```text
+data/checkpoints.db
+```
+
+Este archivo contiene información de persistencia de las sesiones del agente.
+
+Por seguridad y para evitar subir archivos generados localmente, la carpeta de datos generados debe estar contemplada en `.gitignore`.
+
+El repositorio contiene el código necesario para generar la base de datos automáticamente al ejecutar el proyecto.
+
+---
+
+# 🧹 Trazas
+
+Las trazas pueden incluir información de las consultas realizadas durante las pruebas.
+
+Antes de publicar el repositorio, se debe verificar que no contengan:
 
 * API keys.
 * Tokens.
 * Contraseñas.
-* Información personal.
 * Credenciales.
+* Información personal.
 * Datos privados.
 
-### 🛡️ Repositorio
+La traza incluida como evidencia corresponde a una ejecución de prueba con datos simulados.
 
-También se recomienda revisar el historial de Git antes de publicar el proyecto para asegurarse de que ninguna credencial haya sido agregada accidentalmente en commits anteriores.
+---
+
+# 🚫 Archivos excluidos de Git
+
+El proyecto utiliza `.gitignore` para evitar subir archivos generados o información sensible.
+
+Entre los archivos que no deben publicarse se encuentran:
+
+```text
+.env
+venv/
+.venv/
+__pycache__/
+*.pyc
+data/*.db
+```
+
+Las trazas de demostración pueden incluirse en el repositorio cuando sean necesarias como evidencia de la entrega y no contengan información sensible.
 
 ---
 
 # 📋 Checklist de entrega
 
-### 1. 🤖 Agente autónomo
+## 1. 🤖 Agente autónomo
 
-* [ ] El agente puede interpretar las consultas del usuario.
-* [ ] Decide autónomamente cuándo utilizar una herramienta.
-* [ ] No depende de `if/else` manuales para seleccionar herramientas.
-
-### 2. 🔄 Ciclo ReAct
-
-* [ ] El agente implementa razonamiento y acción.
-* [ ] Puede ejecutar herramientas.
-* [ ] Recibe las observaciones de las herramientas.
-* [ ] Puede volver a razonar antes de responder.
-
-### 3. 🔧 Herramientas
-
-* [ ] Está implementada `buscar_pedidos(cliente_id, limit)`.
-* [ ] Está implementada `calcular_descuento(total, tipo_cliente)`.
-* [ ] Las herramientas utilizan schemas definidos con Pydantic.
-* [ ] Las herramientas están integradas mediante LangGraph.
-
-### 4. 💾 Memoria persistente
-
-* [ ] Se utiliza `MemorySaver`.
-* [ ] Se utiliza `thread_id`.
-* [ ] El agente mantiene contexto entre las interacciones.
-* [ ] Se realizan tres interacciones consecutivas.
-
-### 5. 🧪 Soporte y pruebas
-
-* [ ] El proyecto funciona utilizando OpenAI.
-* [ ] El proyecto cuenta con `MockLLM`.
-* [ ] El modo Mock permite realizar pruebas sin API key.
-* [ ] La ejecución principal se encuentra en `main.py`.
-
-### 6. 📊 Trazabilidad
-
-* [ ] Se generan trazas de ejecución.
-* [ ] Las trazas se guardan en formato JSON.
-* [ ] La carpeta `traces/` se encuentra incluida en el proyecto.
-* [ ] Las trazas no contienen información sensible.
+* [x] El agente puede interpretar las consultas del usuario.
+* [x] Puede decidir cuándo utilizar una herramienta.
+* [x] La ejecución de herramientas está integrada mediante LangGraph.
+* [x] No depende de rutas manuales `if/else` dentro del grafo.
 
 ---
 
-# ✅ Estado del proyecto
+## 2. 🔄 Ciclo ReAct
 
-**Estado actual: COMPLETADO** 🎉
-
-* [x] Agente autónomo implementado.
-* [x] Ciclo ReAct implementado.
-* [x] `StateGraph` configurado.
-* [x] `MessagesState` utilizado.
-* [x] `ToolNode` integrado.
-* [x] Herramienta `buscar_pedidos` implementada.
-* [x] Herramienta `calcular_descuento` implementada.
-* [x] Schemas Pydantic implementados.
-* [x] Memoria mediante `MemorySaver`.
-* [x] Persistencia mediante `thread_id`.
-* [x] Soporte para OpenAI.
-* [x] Soporte para `MockLLM`.
-* [x] Detección automática del modo de ejecución.
-* [x] Tres interacciones consecutivas.
-* [x] Razonamiento multi-paso.
-* [x] Generación de trazas JSON.
-* [x] Configuración mediante variables de entorno.
-* [x] `.gitignore` configurado.
-* [x] Documentación completa.
+* [x] El agente implementa un ciclo de razonamiento y acción.
+* [x] Puede ejecutar herramientas.
+* [x] Recibe las observaciones de las herramientas.
+* [x] Puede volver al nodo del agente después de ejecutar una herramienta.
+* [x] Puede ejecutar múltiples herramientas antes de responder.
 
 ---
 
-# 🚀 Próximas mejoras posibles
+## 3. 🔧 Herramientas
 
-Aunque el proyecto se encuentra completo para la entrega, algunas mejoras futuras podrían ser:
-
-* 🗄️ Reemplazar la base de datos simulada por una base de datos real.
-* 🔐 Incorporar un sistema de autenticación.
-* 📈 Agregar una interfaz web para interactuar con el agente.
-* 🧠 Incorporar más herramientas.
-* 📊 Crear un visor de trazas.
-* 🧪 Agregar tests automatizados.
-* 📝 Mejorar el sistema de logging.
-* ☁️ Implementar el agente en un entorno cloud.
+* [x] Está implementada `buscar_pedidos(cliente_id, limit)`.
+* [x] Está implementada `calcular_descuento(total, tipo_cliente)`.
+* [x] Las herramientas utilizan schemas definidos con Pydantic.
+* [x] Las herramientas están integradas mediante LangGraph.
+* [x] Las herramientas poseen docstrings descriptivos.
 
 ---
 
-# 👩‍💻 Tecnologías
+## 4. 🧠 Estado
+
+* [x] Se utiliza `MessagesState`.
+* [x] El estado contiene los mensajes del agente.
+* [x] El estado se utiliza dentro de un `StateGraph`.
+* [x] El estado se asocia a un `thread_id`.
+
+---
+
+## 5. 💾 Persistencia
+
+* [x] Se utiliza SQLite.
+* [x] Se utiliza `AsyncSqliteSaver`.
+* [x] Se utiliza `thread_id`.
+* [x] Los checkpoints se almacenan en `data/checkpoints.db`.
+* [x] Se incluye `test_persistencia.py`.
+* [x] La recuperación del estado fue verificada exitosamente.
+
+---
+
+## 6. 🧪 Soporte y pruebas
+
+* [x] El proyecto funciona en Python 3.12.
+* [x] El proyecto cuenta con `MockLLM`.
+* [x] El modo Mock permite realizar pruebas sin API key.
+* [x] La ejecución principal se encuentra en `main.py`.
+* [x] Existe una prueba específica de persistencia.
+* [x] Se utiliza `recursion_limit=10`.
+
+---
+
+## 7. 📊 Trazabilidad
+
+* [x] Se generan trazas de ejecución.
+* [x] Las trazas se guardan en formato JSON.
+* [x] Se incluye una traza de demostración.
+* [x] Las trazas no contienen información sensible.
+
+---
+
+## 8. 🔐 Seguridad
+
+* [x] Las API keys se gestionan mediante variables de entorno.
+* [x] Existe `.env.example`.
+* [x] `.env` está excluido mediante `.gitignore`.
+* [x] La base SQLite local está excluida.
+* [x] Los archivos temporales están excluidos.
+
+---
+
+# 🧪 Evidencia de persistencia
+
+La persistencia fue comprobada mediante:
+
+```bash
+python test_persistencia.py
+```
+
+Resultado obtenido:
+
+```text
+============================================================
+🧪 PRUEBA DE PERSISTENCIA SQLITE
+============================================================
+
+🧵 Thread ID: cliente_102_demo_final
+
+💾 Mensajes recuperados desde SQLite: 10
+
+============================================================
+✅ ¡PERSISTENCIA CONFIRMADA!
+============================================================
+
+El estado anterior fue recuperado desde data/checkpoints.db.
+```
+
+La prueba demuestra que los mensajes correspondientes a una sesión anterior pueden ser recuperados desde SQLite utilizando el mismo `thread_id`.
+
+---
+
+# 📊 Evidencia de razonamiento multi-paso
+
+Durante la tercera interacción se realizó el siguiente flujo:
+
+```text
+Usuario:
+Si el cliente 102 es VIP, ¿qué descuento tendría sobre su total?
+
+        ↓
+
+buscar_pedidos
+
+        ↓
+
+Total encontrado:
+$7,650
+
+        ↓
+
+calcular_descuento
+
+        ↓
+
+Tipo:
+VIP
+
+        ↓
+
+Descuento:
+10%
+
+        ↓
+
+Total final:
+$6,885
+```
+
+La ejecución demuestra que el agente puede encadenar herramientas para llegar a una respuesta.
+
+---
+
+# 🗂️ Artefactos de la entrega
+
+El repositorio contiene los siguientes elementos principales:
+
+```text
+agent.py
+tools.py
+main.py
+mock_llm.py
+test_persistencia.py
+requirements.txt
+.env.example
+.gitignore
+README.md
+traces/
+```
+
+La base de datos:
+
+```text
+data/checkpoints.db
+```
+
+se genera localmente y no se incluye en el repositorio.
+
+---
+
+# 🚀 Cómo reproducir la demostración
+
+## Paso 1
+
+Clonar el repositorio:
+
+```bash
+git clone <URL_DEL_REPOSITORIO>
+```
+
+## Paso 2
+
+Entrar al proyecto:
+
+```bash
+cd pre-entrega-5
+```
+
+## Paso 3
+
+Crear el entorno virtual:
+
+```bash
+python -m venv venv
+```
+
+## Paso 4
+
+Activarlo en Windows:
+
+```powershell
+.\venv\Scripts\Activate.ps1
+```
+
+## Paso 5
+
+Instalar dependencias:
+
+```bash
+python -m pip install -r requirements.txt
+```
+
+## Paso 6
+
+Ejecutar el agente:
+
+```bash
+python main.py
+```
+
+## Paso 7
+
+Verificar la persistencia:
+
+```bash
+python test_persistencia.py
+```
+
+---
+
+# 🧩 Tecnologías utilizadas
 
 ```text
 Python 3.12+
 │
 ├── LangChain
+│   ├── Tools
+│   ├── Messages
+│   └── OpenAI integration
+│
 ├── LangGraph
 │   ├── StateGraph
 │   ├── MessagesState
 │   ├── ToolNode
-│   └── MemorySaver
+│   └── tools_condition
+│
+├── LangGraph Checkpoint SQLite
+│   └── AsyncSqliteSaver
 │
 ├── OpenAI
 │   └── ChatOpenAI
 │
 ├── Pydantic
+│   └── Tool schemas
+│
+├── aiosqlite
+│   └── SQLite asíncrono
+│
 └── python-dotenv
+    └── Variables de entorno
 ```
 
 ---
 
-## 🎯 Conclusión
+# 🏆 Cumplimiento de la consigna
 
-Este proyecto demuestra la implementación de un **agente autónomo basado en LangGraph**, capaz de razonar sobre las consultas, utilizar herramientas, mantener memoria entre interacciones y registrar sus ejecuciones.
+El proyecto cumple los principales requisitos solicitados:
 
-La combinación de **ReAct + herramientas + memoria persistente + trazabilidad** permite construir una arquitectura modular y extensible, preparada para incorporar nuevas funcionalidades en futuras versiones.
+| Requisito | Implementación |
+|---|---|
+| Python 3.12+ | ✅ |
+| `StateGraph` | ✅ |
+| `MessagesState` | ✅ |
+| Herramientas personalizadas | ✅ |
+| `@tool` | ✅ |
+| Pydantic | ✅ |
+| `ToolNode` | ✅ |
+| `tools_condition` | ✅ |
+| LLM + herramientas | ✅ |
+| Ciclo ReAct | ✅ |
+| Razonamiento multi-paso | ✅ |
+| `thread_id` | ✅ |
+| Persistencia SQLite | ✅ |
+| `AsyncSqliteSaver` | ✅ |
+| `recursion_limit` | ✅ |
+| MockLLM | ✅ |
+| Traza JSON | ✅ |
+| README | ✅ |
+| `.env.example` | ✅ |
+| `.gitignore` | ✅ |
+| Prueba de persistencia | ✅ |
 
-> 💡 **Proyecto completado:** agente autónomo con razonamiento cíclico, herramientas, memoria persistente, soporte dual OpenAI/MockLLM y trazas de ejecución.
+---
+
+# 🔮 Próximas mejoras posibles
+
+Aunque el proyecto cumple con los objetivos de la pre-entrega, algunas mejoras futuras podrían ser:
+
+* 🗄️ Reemplazar la base de datos simulada por una base de datos real.
+* 🔐 Incorporar autenticación.
+* 📈 Agregar una interfaz web para interactuar con el agente.
+* 🧠 Incorporar nuevas herramientas.
+* 📊 Crear un visor de trazas.
+* 🧪 Incorporar una suite de tests automatizados.
+* 📝 Mejorar el sistema de logging.
+* ☁️ Implementar el agente en un entorno cloud.
+* 🔄 Incorporar mecanismos más avanzados de recuperación ante errores.
+* 📚 Agregar más fuentes de información para las herramientas.
+
+---
+
+# 🎯 Conclusión
+
+Este proyecto demuestra la implementación de un **agente autónomo basado en LangGraph**, capaz de interpretar consultas, utilizar herramientas, realizar razonamiento multi-paso, mantener el estado de una conversación y persistir dicho estado mediante SQLite.
+
+La arquitectura combina:
+
+```text
+ReAct
+  +
+StateGraph
+  +
+MessagesState
+  +
+Tools
+  +
+ToolNode
+  +
+AsyncSqliteSaver
+  +
+thread_id
+  +
+MockLLM
+  +
+Trazas JSON
+```
+
+Esta combinación permite construir un agente modular y extensible que cumple con los principales requisitos planteados para la **Pre-entrega 5: Agente de razonamiento cíclico con memoria persistente**.
+
+> 💡 **Proyecto completado:** agente autónomo con razonamiento cíclico, herramientas tipadas, razonamiento multi-paso, persistencia real mediante SQLite, soporte para OpenAI/MockLLM y trazas de ejecución.
 
 ---
 

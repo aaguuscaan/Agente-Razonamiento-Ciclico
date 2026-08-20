@@ -1,7 +1,29 @@
-﻿.env
+﻿# Entorno virtual
 venv/
+.venv/
+
+# Variables de entorno / API Keys
+.env
+.env.*
+!.env.example
+
+# SQLite - base de datos local
+data/*.db
+data/*.sqlite
+data/*.sqlite3
+
+# Python
 __pycache__/
-*.pyc
-*.db
-traces/*.json
-!.gitkeep
+*.py[cod]
+*$py.class
+
+# Logs
+*.log
+
+# IDE
+.vscode/
+.idea/
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
