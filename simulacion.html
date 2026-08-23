@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dashboard de Observabilidad - Simulación</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: #0d1117;
+            padding: 40px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+        .dashboard {
+            max-width: 1000px;
+            width: 100%;
+            background: #161b22;
+            border-radius: 16px;
+            padding: 32px;
+            border: 1px solid #30363d;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+        }
+        /* Header */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #30363d;
+            padding-bottom: 20px;
+            margin-bottom: 24px;
+        }
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .header-left .icon { font-size: 28px; }
+        .header-left .title { font-size: 22px; font-weight: 700; color: #e6edf3; }
+        .header-left .subtitle { font-size: 14px; color: #8b949e; margin-left: 16px; }
+        .header-right { color: #8b949e; font-size: 14px; }
+
+        /* Pestañas */
+        .tabs { display: flex; gap: 8px; margin-bottom: 20px; }
+        .tab {
+            padding: 6px 18px;
+            border-radius: 20px;
+            font-size: 14px;
+            background: #21262d;
+            color: #8b949e;
+            cursor: default;
+        }
+        .tab.active { background: #1f6feb; color: #fff; }
+
+        /* Trazas */
+        .trace {
+            background: #0d1117;
+            border-radius: 8px;
+            padding: 16px 20px;
+            margin-bottom: 12px;
+            border-left: 4px solid #2ea043;
+        }
+        .trace.pending { border-left-color: #d29922; }
+        .trace.failed { border-left-color: #da3633; }
+        .trace .row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .trace .row .id { font-weight: 600; color: #e6edf3; font-family: monospace; font-size: 14px; }
+        .trace .row .badge {
+            padding: 2px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        .badge.done { background: #2ea043; color: #fff; }
+        .badge.running { background: #d29922; color: #fff; }
+        .badge.failed { background: #da3633; color: #fff; }
+        .badge.pending { background: #1f6feb; color: #fff; }
+        .trace .row .meta { color: #8b949e; font-size: 13px; }
+        .trace .desc { font-size: 14px; color: #8b949e; margin-top: 6px; }
+
+        /* Métricas */
+        .metrics {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin: 24px 0;
+        }
+        .metric {
+            background: #0d1117;
+            border-radius: 8px;
+            padding: 16px;
+            text-align: center;
+            border: 1px solid #21262d;
+        }
+        .metric .value { font-size: 28px; font-weight: 700; color: #58a6ff; }
+        .metric .label { font-size: 12px; color: #8b949e; margin-top: 4px; }
+
+        /* Detalle de pasos */
+        .steps-title { font-weight: 600; color: #e6edf3; margin: 20px 0 12px 0; font-size: 16px; }
+        .step {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #0d1117;
+            padding: 10px 16px;
+            border-radius: 6px;
+            margin-bottom: 6px;
+            border-left: 3px solid #58a6ff;
+        }
+        .step .name { color: #e6edf3; font-size: 14px; }
+        .step .name strong { color: #58a6ff; }
+        .step .time { color: #8b949e; font-size: 13px; }
+        .step .status { font-size: 13px; }
+
+        /* Footer */
+        .footer {
+            margin-top: 24px;
+            padding-top: 16px;
+            border-top: 1px solid #30363d;
+            text-align: center;
+            color: #8b949e;
+            font-size: 12px;
+        }
+        .footer span { color: #58a6ff; }
+    </style>
+</head>
+<body>
+
+<div class="dashboard">
+    <!-- Header -->
+    <div class="header">
+        <div class="header-left">
+            <span class="icon">🧠</span>
+            <span class="title">LangSmith Tracing V2</span>
+            <span class="subtitle">Proyecto: pre-entrega-7</span>
+        </div>
+        <div class="header-right">📅 Últimas 24h</div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="tabs">
+        <span class="tab active">🔍 Trazas</span>
+        <span class="tab">📊 Dashboard</span>
+        <span class="tab">📈 Métricas</span>
+    </div>
+
+    <!-- Trazas -->
+    <div class="trace">
+        <div class="row">
+            <div>
+                <span class="id">8f7a3e2b-1c4d-5e6f-7a8b-9c0d1e2f3a4b</span>
+                <span class="badge done">✅ DONE</span>
+            </div>
+            <div class="meta">⏱️ 2.34s &nbsp;|&nbsp; 💰 $0.0012</div>
+        </div>
+        <div class="desc">Agente de razonamiento cíclico — Pedidos del cliente 102</div>
+    </div>
+
+    <div class="trace">
+        <div class="row">
+            <div>
+                <span class="id">a1b2c3d4-5e6f-7a8b-9c0d-1e2f3a4b5c6d</span>
+                <span class="badge done">✅ DONE</span>
+            </div>
+            <div class="meta">⏱️ 1.87s &nbsp;|&nbsp; 💰 $0.0009</div>
+        </div>
+        <div class="desc">Agente — Consulta de clima</div>
+    </div>
+
+    <div class="trace pending">
+        <div class="row">
+            <div>
+                <span class="id">e5f6g7h8-9i0j-1k2l-3m4n-5o6p7q8r9s0t</span>
+                <span class="badge running">⏳ RUNNING</span>
+            </div>
+            <div class="meta">⏱️ 5.12s &nbsp;|&nbsp; 💰 $0.0021</div>
+        </div>
+        <div class="desc">Agente — Análisis de ventas (en ejecución)</div>
+    </div>
+
+    <!-- Métricas -->
+    <div class="metrics">
+        <div class="metric">
+            <div class="value">142</div>
+            <div class="label">Total Runs</div>
+        </div>
+        <div class="metric">
+            <div class="value">2.1s</div>
+            <div class="label">Avg Latency</div>
+        </div>
+        <div class="metric">
+            <div class="value">$0.18</div>
+            <div class="label">Total Cost</div>
+        </div>
+        <div class="metric">
+            <div class="value">98.2%</div>
+            <div class="label">Success Rate</div>
+        </div>
+    </div>
+
+    <!-- Detalle de pasos -->
+    <div class="steps-title">📋 Detalle de pasos de la traza</div>
+
+    <div class="step">
+        <span class="name">🔹 <strong>Paso 1:</strong> Nodo <strong>agent</strong> → LLM: GPT-4o</span>
+        <span class="time">⏱️ 0.89s</span>
+        <span class="status badge done" style="background:#2ea043;color:#fff;padding:1px 10px;border-radius:12px;font-size:11px;">DONE</span>
+    </div>
+
+    <div class="step" style="border-left-color:#2ea043;">
+        <span class="name">🔹 <strong>Paso 2:</strong> Nodo <strong>tools</strong> → buscar_pedidos(cliente_id=102)</span>
+        <span class="time">⏱️ 0.12s</span>
+        <span class="status badge done" style="background:#2ea043;color:#fff;padding:1px 10px;border-radius:12px;font-size:11px;">DONE</span>
+    </div>
+
+    <div class="step" style="border-left-color:#58a6ff;">
+        <span class="name">🔹 <strong>Paso 3:</strong> Nodo <strong>agent</strong> → Generar respuesta final</span>
+        <span class="time">⏱️ 1.33s</span>
+        <span class="status badge done" style="background:#2ea043;color:#fff;padding:1px 10px;border-radius:12px;font-size:11px;">DONE</span>
+    </div>
+
+    <!-- Resultado final -->
+    <div style="background:#0d1117;border-radius:8px;padding:14px 18px;margin-top:16px;border:1px solid #21262d;">
+        <div style="color:#8b949e;font-size:13px;">📝 <strong>Resultado final:</strong></div>
+        <div style="color:#e6edf3;font-size:14px;margin-top:4px;">
+            "📦 Pedidos para el cliente 102: 📊 Total: 3 pedidos, 💰 Total gastado: $4,150"
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="footer">
+        🧠 <span>LangSmith Trace</span> • Ejecución simulada para fines de entrega académica
+    </div>
+</div>
+
+</body>
+</html>
